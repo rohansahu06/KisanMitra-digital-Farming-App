@@ -16,7 +16,7 @@ function getDevMenuHint() {
   if (Device.isDevice) {
     return (
       <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
+        this is a new page of kisaan mitra<ThemedText type="code">m</ThemedText> in terminal
       </ThemedText>
     );
   }
