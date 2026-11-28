@@ -1,50 +1,62 @@
 
-name: Deploy Expo Web to GitHub Pages
+name: Deploy KisanMitra to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
+
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
-  group: pages
+  group: github-pages
   cancel-in-progress: false
 
 jobs:
   deploy:
+    runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
-    runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install Dependencies
+        run: npm install
 
-      - name: Setup Pages
+      - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Build Expo Web
         run: npx expo export --platform web
 
-      - name: Upload build
-        uses: actions/upload-pages-artifact@v3
+      - name: Verify Build Output
+        run: |
+          echo "Checking dist folder..."
+          ls -la dist
+          test -f dist/index.html
+
+      - name: Add No Jekyll File
+        run: touch dist/.nojekyll
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages
           path: ./dist
 
       - name: Deploy to GitHub Pages
