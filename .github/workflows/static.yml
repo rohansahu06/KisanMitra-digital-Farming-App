@@ -5,14 +5,12 @@ on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
-  actions: read
 
 concurrency:
   group: github-pages
@@ -27,7 +25,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -38,27 +36,24 @@ jobs:
       - name: Install Dependencies
         run: npm install
 
-      - name: Setup GitHub Pages
+      - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Build Expo Web
+      - name: Export Expo Web
         run: npx expo export --platform web
 
-      - name: Verify Build Output
+      - name: Verify Build
         run: |
-          echo "Checking dist folder..."
+          echo "Checking Expo build..."
           ls -la dist
           test -f dist/index.html
 
-      - name: Add No Jekyll File
-        run: touch dist/.nojekyll
-
-      - name: Upload GitHub Pages Artifact
+      - name: Upload Artifact
         uses: actions/upload-pages-artifact@v4
         with:
           name: github-pages
           path: ./dist
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
