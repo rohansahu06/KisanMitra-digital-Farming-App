@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
   View,
@@ -30,10 +31,10 @@ const quickActions = [
     route: "/diagnosis",
   },
   {
-    title: "Market Prices",
-    subtitle: "Check mandi prices",
-    icon: "trending-up-outline",
-    route: "/market",
+    title: "Voice Assistant",
+    subtitle: "Talk in your own language",
+    icon: "mic-outline",
+    route: "/Voice_assistant",
   },
   {
     title: "Expert Advice",

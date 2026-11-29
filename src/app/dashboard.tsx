@@ -4,388 +4,574 @@ import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   Pressable,
-  StatusBar,
   Image,
+  StyleSheet,
+  StatusBar,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+type AppRoute =
+  | "/notification"
+  | "/explore"
+  | "/diagnosis"
+  | "/krishi-kendra"
+  | "/expert"
+  | "/market";
 
 const COLORS = {
+  primary: "#245C3A",
+  dark: "#183D2A",
+  green: "#4F8A58",
+  lightGreen: "#EAF3E9",
   background: "#F7F9F5",
   white: "#FFFFFF",
-  primary: "#245C3A",
-  lightGreen: "#EAF2E9",
-  text: "#18271D",
-  muted: "#78847A",
-  border: "#E7ECE5",
-  orange: "#E99A48",
-  blue: "#528CB8",
+  text: "#26372C",
+  muted: "#849087",
+  border: "#E8EDE6",
+  orange: "#E99A45",
+  blue: "#5688B8",
+  purple: "#8B75B7",
 };
 
 const crops = [
   {
-    id: "1",
-    name: "Rice",
+    name: "Paddy",
     variety: "Swarna",
-    area: "2.5 Acres",
-    progress: "75%",
-    status: "Growing Well",
+    stage: "Growing stage",
+    progress: 72,
+    color: COLORS.green,
     image:
-      "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?w=600",
-    color: "#EAF2E9",
+      "https://images.pexels.com/photos/1595104/pexels-photo-1595104.jpeg",
   },
   {
-    id: "2",
     name: "Wheat",
-    variety: "HD 2967",
-    area: "1.5 Acres",
-    progress: "55%",
-    status: "Growing",
+    variety: "HD-2967",
+    stage: "Vegetative stage",
+    progress: 48,
+    color: COLORS.orange,
     image:
-      "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=600",
-    color: "#FFF3E4",
-  },
-  {
-    id: "3",
-    name: "Maize",
-    variety: "Hybrid Maize",
-    area: "1 Acre",
-    progress: "40%",
-    status: "Developing",
-    image:
-      "https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=600",
-    color: "#FDF3DF",
-  },
-  {
-    id: "4",
-    name: "Mustard",
-    variety: "Pusa Bold",
-    area: "0.8 Acres",
-    progress: "65%",
-    status: "Growing Well",
-    image:
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=600",
-    color: "#F5F0DF",
+      "https://images.pexels.com/photos/157339/pexels-photo-157339.jpeg",
   },
 ];
 
-const statistics = [
+const marketPrices = [
+  { name: "Rice", price: "₹2,320", change: "+2.4%", positive: true },
+  { name: "Wheat", price: "₹2,425", change: "+1.8%", positive: true },
+  { name: "Maize", price: "₹2,090", change: "-0.6%", positive: false },
+];
+
+const activities: {
+  title: string;
+  subtitle: string;
+  time: string;
+  icon: IconName;
+  color: string;
+  background: string;
+}[] = [
   {
-    label: "Total Land",
-    value: "5.8",
-    unit: "Acres",
-    icon: "map-outline",
-    color: COLORS.primary,
-    background: "#EAF2E9",
-  },
-  {
-    label: "Active Crops",
-    value: "04",
-    unit: "Crops",
+    title: "Check crop health",
+    subtitle: "Inspect your paddy field",
+    time: "Today",
     icon: "leaf-outline",
+    color: COLORS.green,
+    background: COLORS.lightGreen,
+  },
+  {
+    title: "Fertilizer application",
+    subtitle: "Review your crop schedule",
+    time: "Tomorrow",
+    icon: "flask-outline",
     color: COLORS.orange,
-    background: "#FFF3E4",
+    background: "#FFF2E2",
   },
   {
-    label: "Farm Health",
-    value: "Good",
-    unit: "Overall",
-    icon: "heart-outline",
+    title: "Market price update",
+    subtitle: "Review latest market rates",
+    time: "This week",
+    icon: "trending-up-outline",
     color: COLORS.blue,
-    background: "#EAF3FA",
-  },
-  {
-    label: "Activities",
-    value: "12",
-    unit: "This month",
-    icon: "calendar-outline",
-    color: "#9270B5",
-    background: "#F2ECF8",
+    background: "#EAF2FA",
   },
 ];
 
 export default function DashboardScreen() {
   const router = useRouter();
 
+  const navigate = (route: AppRoute) => {
+    router.push(route);
+  };
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
+    <View style={styles.screen}>
+      <StatusBar
+        barStyle="dark-content"
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.scrollContent}
       >
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.eyebrow}>YOUR FARM AT A GLANCE</Text>
-            <Text style={styles.heading}>Farm Dashboard</Text>
-            <Text style={styles.subtitle}>
-              Monitor your farm and crops in one place.
+            <Text style={styles.eyebrow}>KISANMITRA / DASHBOARD</Text>
+            <Text style={styles.heading}>Farm Overview</Text>
+            <Text style={styles.headerSubtitle}>
+              Manage your farm activities in one place
             </Text>
           </View>
 
           <Pressable
-            style={styles.profileButton}
-            onPress={() => router.push("/profile")}
-            accessibilityLabel="Open profile"
+            style={styles.notificationButton}
+            onPress={() => navigate("/notification")}
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
           >
             <Ionicons
-              name="person-circle-outline"
-              size={28}
-              color={COLORS.primary}
+              name="notifications-outline"
+              size={23}
+              color={COLORS.dark}
             />
+            <View style={styles.notificationDot} />
           </Pressable>
         </View>
 
-        {/* Farm Overview */}
-        <View style={styles.overviewCard}>
-          <View style={styles.overviewTop}>
-            <View>
-              <Text style={styles.overviewLabel}>TOTAL FARM AREA</Text>
-              <View style={styles.areaRow}>
-                <Text style={styles.areaValue}>5.8</Text>
-                <Text style={styles.areaUnit}>Acres</Text>
-              </View>
-              <Text style={styles.overviewDescription}>
-                Your agricultural land overview
-              </Text>
+        {/* Farm Banner */}
+        <View style={styles.banner}>
+          <Image
+            source={{
+              uri: "https://images.pexels.com/photos/1595104/pexels-photo-1595104.jpeg",
+            }}
+            style={styles.bannerImage}
+          />
+
+          <View style={styles.bannerOverlay} />
+
+          <View style={styles.bannerContent}>
+            <View style={styles.bannerTag}>
+              <Ionicons name="leaf" size={13} color="#FFFFFF" />
+              <Text style={styles.bannerTagText}>SMART FARMING</Text>
             </View>
 
-            <View style={styles.overviewIcon}>
-              <Ionicons name="leaf" size={29} color="#FFFFFF" />
-            </View>
-          </View>
+            <Text style={styles.bannerTitle}>
+              Grow Better.{"\n"}Harvest More.
+            </Text>
 
-          <View style={styles.overviewDivider} />
+            <Text style={styles.bannerSubtitle}>
+              Make informed decisions for a healthier farm.
+            </Text>
 
-          <View style={styles.overviewBottom}>
-            <View>
-              <Text style={styles.overviewSmallLabel}>Active crops</Text>
-              <Text style={styles.overviewSmallValue}>04</Text>
-            </View>
-            <View>
-              <Text style={styles.overviewSmallLabel}>Farm sections</Text>
-              <Text style={styles.overviewSmallValue}>04</Text>
-            </View>
             <Pressable
-              style={styles.manageButton}
-              onPress={() => router.push("/profile")}
+              style={styles.bannerButton}
+              onPress={() => navigate("/explore")}
             >
-              <Text style={styles.manageText}>Manage Farm</Text>
-              <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+              <Text style={styles.bannerButtonText}>
+                Explore Services
+              </Text>
+              <Ionicons
+                name="arrow-forward"
+                size={16}
+                color={COLORS.primary}
+              />
             </Pressable>
           </View>
         </View>
 
-        {/* Statistics */}
+        {/* Farm Statistics */}
         <View style={styles.sectionHeader}>
           <View>
             <Text style={styles.sectionTitle}>Farm Statistics</Text>
             <Text style={styles.sectionSubtitle}>
-              A quick overview of your farm
+              Your farm at a glance
             </Text>
+          </View>
+
+          <View style={styles.sampleBadge}>
+            <Text style={styles.sampleText}>SAMPLE DATA</Text>
           </View>
         </View>
 
         <View style={styles.statsGrid}>
-          {statistics.map((item) => (
-            <View key={item.label} style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  { backgroundColor: item.background },
-                ]}
-              >
-                <Ionicons
-                  name={item.icon as any}
-                  size={22}
-                  color={item.color}
-                />
-              </View>
+          <StatCard
+            icon="grid-outline"
+            label="Total Land"
+            value="5.0"
+            unit="Acres"
+            color={COLORS.green}
+            background={COLORS.lightGreen}
+          />
 
-              <Text style={styles.statLabel}>{item.label}</Text>
+          <StatCard
+            icon="leaf-outline"
+            label="Active Crops"
+            value="04"
+            unit="Crops"
+            color={COLORS.orange}
+            background="#FFF2E2"
+          />
 
-              <View style={styles.statValueRow}>
-                <Text style={styles.statValue}>{item.value}</Text>
-                <Text style={styles.statUnit}>{item.unit}</Text>
-              </View>
-            </View>
-          ))}
+          <StatCard
+            icon="calendar-outline"
+            label="Farm Tasks"
+            value="08"
+            unit="Activities"
+            color={COLORS.blue}
+            background="#EAF2FA"
+          />
+
+          <StatCard
+            icon="analytics-outline"
+            label="Crop Health"
+            value="Good"
+            unit="Overview"
+            color={COLORS.purple}
+            background="#F0ECF8"
+          />
         </View>
 
-        {/* Crop Monitoring */}
+        {/* Crops */}
         <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.sectionTitle}>My Crops</Text>
+            <Text style={styles.sectionTitle}>Your Crops</Text>
             <Text style={styles.sectionSubtitle}>
-              Monitor your crop growth
+              Monitor crop growth progress
             </Text>
           </View>
 
-          <Pressable onPress={() => router.push("/explore")}>
+          <Pressable onPress={() => navigate("/explore")}>
             <Text style={styles.viewAll}>View all</Text>
           </Pressable>
         </View>
 
-        <View style={styles.cropList}>
-          {crops.map((crop) => (
-            <View key={crop.id} style={styles.cropCard}>
-              <Image
-                source={{ uri: crop.image }}
-                style={styles.cropImage}
-                resizeMode="cover"
-              />
+        {crops.map((crop) => (
+          <View key={crop.name} style={styles.cropCard}>
+            <Image
+              source={{ uri: crop.image }}
+              style={styles.cropImage}
+            />
 
-              <View style={styles.cropDetails}>
-                <View style={styles.cropTitleRow}>
-                  <Text style={styles.cropName}>{crop.name}</Text>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      { backgroundColor: crop.color },
-                    ]}
-                  >
-                    <Text style={styles.statusText}>{crop.status}</Text>
-                  </View>
-                </View>
+            <View style={styles.cropDetails}>
+              <View style={styles.cropTitleRow}>
+                <Text style={styles.cropName}>{crop.name}</Text>
 
-                <Text style={styles.cropVariety}>{crop.variety}</Text>
-
-                <View style={styles.cropMeta}>
-                  <Ionicons
-                    name="resize-outline"
-                    size={14}
-                    color={COLORS.muted}
-                  />
-                  <Text style={styles.cropArea}>{crop.area}</Text>
-                </View>
-
-                <View style={styles.progressHeader}>
-                  <Text style={styles.progressLabel}>Growth progress</Text>
-                  <Text style={styles.progressValue}>{crop.progress}</Text>
-                </View>
-
-                <View style={styles.progressTrack}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      { width: crop.progress as any },
-                    ]}
-                  />
+                <View style={styles.growingBadge}>
+                  <Text style={styles.growingText}>Active</Text>
                 </View>
               </View>
+
+              <Text style={styles.cropVariety}>
+                {crop.variety} · {crop.stage}
+              </Text>
+
+              <View style={styles.progressHeader}>
+                <Text style={styles.progressLabel}>
+                  Growth progress
+                </Text>
+                <Text style={styles.progressValue}>
+                  {crop.progress}%
+                </Text>
+              </View>
+
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${crop.progress}%`,
+                      backgroundColor: crop.color,
+                    },
+                  ]}
+                />
+              </View>
             </View>
-          ))}
-        </View>
+          </View>
+        ))}
 
         {/* Quick Actions */}
         <View style={styles.sectionHeader}>
           <View>
-            <Text style={styles.sectionTitle}>Farm Management</Text>
+            <Text style={styles.sectionTitle}>Quick Actions</Text>
             <Text style={styles.sectionSubtitle}>
-              Useful tools for daily farming
+              Essential farming services
             </Text>
           </View>
         </View>
 
-        <View style={styles.toolsGrid}>
-          <Pressable
-            style={styles.toolCard}
-            onPress={() => router.push("/diagnosis")}
-          >
-            <View style={styles.toolIcon}>
-              <Ionicons
-                name="scan-outline"
-                size={24}
-                color={COLORS.primary}
-              />
-            </View>
-            <Text style={styles.toolTitle}>Crop Diagnosis</Text>
-            <Text style={styles.toolSubtitle}>Check crop problems</Text>
-          </Pressable>
+        <View style={styles.actionsGrid}>
+          <ActionCard
+            icon="scan-outline"
+            title="Crop Diagnosis"
+            subtitle="Check crop problems"
+            color={COLORS.green}
+            background={COLORS.lightGreen}
+            onPress={() => navigate("/diagnosis")}
+          />
 
-          <Pressable
-            style={styles.toolCard}
-            onPress={() => router.push("/market")}
-          >
-            <View style={[styles.toolIcon, { backgroundColor: "#FFF3E4" }]}>
-              <Ionicons
-                name="trending-up-outline"
-                size={24}
-                color={COLORS.orange}
-              />
-            </View>
-            <Text style={styles.toolTitle}>Market Prices</Text>
-            <Text style={styles.toolSubtitle}>Check mandi rates</Text>
-          </Pressable>
+          <ActionCard
+            icon="storefront-outline"
+            title="Krishi Kendra"
+            subtitle="Farming essentials"
+            color={COLORS.orange}
+            background="#FFF2E2"
+            onPress={() => navigate("/krishi-kendra")}
+          />
 
-          <Pressable
-            style={styles.toolCard}
-            onPress={() => router.push("/expert")}
-          >
-            <View style={[styles.toolIcon, { backgroundColor: "#EAF3FA" }]}>
-              <Ionicons
-                name="people-outline"
-                size={24}
-                color={COLORS.blue}
-              />
-            </View>
-            <Text style={styles.toolTitle}>Expert Advice</Text>
-            <Text style={styles.toolSubtitle}>Get farming guidance</Text>
-          </Pressable>
+          <ActionCard
+            icon="people-outline"
+            title="Expert Advice"
+            subtitle="Talk to specialists"
+            color={COLORS.blue}
+            background="#EAF2FA"
+            onPress={() => navigate("/expert")}
+          />
 
-          <Pressable
-            style={styles.toolCard}
-            onPress={() => router.push("/krishi-kendra")}
-          >
-            <View style={[styles.toolIcon, { backgroundColor: "#F2ECF8" }]}>
-              <Ionicons
-                name="storefront-outline"
-                size={24}
-                color="#9270B5"
-              />
-            </View>
-            <Text style={styles.toolTitle}>Krishi Kendra</Text>
-            <Text style={styles.toolSubtitle}>Farming essentials</Text>
+          <ActionCard
+            icon="trending-up-outline"
+            title="Market Rates"
+            subtitle="Check crop prices"
+            color={COLORS.purple}
+            background="#F0ECF8"
+            onPress={() => navigate("/market")}
+          />
+        </View>
+
+        {/* Market Overview */}
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>Market Overview</Text>
+            <Text style={styles.sectionSubtitle}>
+              Example crop price indicators
+            </Text>
+          </View>
+
+          <Pressable onPress={() => navigate("/market")}>
+            <Text style={styles.viewAll}>See market</Text>
           </Pressable>
         </View>
 
-        {/* Information Note */}
-        <View style={styles.noteCard}>
-          <Ionicons
-            name="information-circle-outline"
-            size={21}
-            color={COLORS.primary}
-          />
-          <Text style={styles.noteText}>
-            Dashboard figures and crop progress are illustrative sample data.
-            Connect your farm records to display actual information.
+        <View style={styles.marketCard}>
+          {marketPrices.map((item, index) => (
+            <View
+              key={item.name}
+              style={[
+                styles.marketRow,
+                index !== marketPrices.length - 1 &&
+                  styles.marketDivider,
+              ]}
+            >
+              <View style={styles.marketIcon}>
+                <Ionicons
+                  name="leaf-outline"
+                  size={19}
+                  color={COLORS.primary}
+                />
+              </View>
+
+              <View style={styles.marketNameContainer}>
+                <Text style={styles.marketName}>{item.name}</Text>
+                <Text style={styles.marketUnit}>
+                  Illustrative rate / quintal
+                </Text>
+              </View>
+
+              <View style={styles.marketPriceContainer}>
+                <Text style={styles.marketPrice}>{item.price}</Text>
+                <Text
+                  style={[
+                    styles.marketChange,
+                    {
+                      color: item.positive
+                        ? COLORS.green
+                        : "#C65C52",
+                    },
+                  ]}
+                >
+                  {item.change}
+                </Text>
+              </View>
+            </View>
+          ))}
+
+          <Text style={styles.marketDisclaimer}>
+            Illustrative figures only. Not live mandi prices.
           </Text>
         </View>
 
-        {/* Footer */}
+        {/* Farm Activities */}
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>Farm Activities</Text>
+            <Text style={styles.sectionSubtitle}>
+              Suggested activities for your farm
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.activityCard}>
+          {activities.map((activity, index) => (
+            <View
+              key={activity.title}
+              style={[
+                styles.activityRow,
+                index !== activities.length - 1 &&
+                  styles.activityDivider,
+              ]}
+            >
+              <View
+                style={[
+                  styles.activityIcon,
+                  { backgroundColor: activity.background },
+                ]}
+              >
+                <Ionicons
+                  name={activity.icon}
+                  size={21}
+                  color={activity.color}
+                />
+              </View>
+
+              <View style={styles.activityContent}>
+                <Text style={styles.activityTitle}>
+                  {activity.title}
+                </Text>
+                <Text style={styles.activitySubtitle}>
+                  {activity.subtitle}
+                </Text>
+              </View>
+
+              <Text style={styles.activityTime}>
+                {activity.time}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        {/* Expert Support */}
+        <Pressable
+          style={styles.expertBanner}
+          onPress={() => navigate("/expert")}
+        >
+          <View style={styles.expertIcon}>
+            <Ionicons
+              name="chatbubbles-outline"
+              size={24}
+              color="#FFFFFF"
+            />
+          </View>
+
+          <View style={styles.expertContent}>
+            <Text style={styles.expertTitle}>
+              Need farming guidance?
+            </Text>
+            <Text style={styles.expertSubtitle}>
+              Connect with an agricultural expert.
+            </Text>
+          </View>
+
+          <Ionicons
+            name="arrow-forward-circle"
+            size={27}
+            color="#FFFFFF"
+          />
+        </Pressable>
+
         <View style={styles.footer}>
-          <Ionicons name="leaf-outline" size={17} color={COLORS.primary} />
           <Text style={styles.footerText}>
-            Growing better farms, together.
+            KisanMitra · Smart Farming Companion
           </Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
+  );
+}
+
+type StatCardProps = {
+  icon: IconName;
+  label: string;
+  value: string;
+  unit: string;
+  color: string;
+  background: string;
+};
+
+function StatCard({
+  icon,
+  label,
+  value,
+  unit,
+  color,
+  background,
+}: StatCardProps) {
+  return (
+    <View style={styles.statCard}>
+      <View style={[styles.statIcon, { backgroundColor: background }]}>
+        <Ionicons name={icon} size={21} color={color} />
+      </View>
+
+      <Text style={styles.statLabel}>{label}</Text>
+
+      <View style={styles.statValueRow}>
+        <Text style={styles.statValue}>{value}</Text>
+        <Text style={styles.statUnit}>{unit}</Text>
+      </View>
+    </View>
+  );
+}
+
+type ActionCardProps = {
+  icon: IconName;
+  title: string;
+  subtitle: string;
+  color: string;
+  background: string;
+  onPress: () => void;
+};
+
+function ActionCard({
+  icon,
+  title,
+  subtitle,
+  color,
+  background,
+  onPress,
+}: ActionCardProps) {
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.actionCard,
+        pressed && styles.pressed,
+      ]}
+      onPress={onPress}
+      accessibilityRole="button"
+    >
+      <View style={[styles.actionIcon, { backgroundColor: background }]}>
+        <Ionicons name={icon} size={23} color={color} />
+      </View>
+
+      <Text style={styles.actionTitle}>{title}</Text>
+      <Text style={styles.actionSubtitle}>{subtitle}</Text>
+
+      <Ionicons
+        name="arrow-forward"
+        size={16}
+        color={COLORS.muted}
+        style={styles.actionArrow}
+      />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  screen: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
 
-  container: {
+  scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 35,
@@ -393,34 +579,34 @@ const styles = StyleSheet.create({
 
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 23,
+    justifyContent: "space-between",
+    marginBottom: 22,
   },
 
   eyebrow: {
     fontSize: 9,
     fontWeight: "800",
     letterSpacing: 1.4,
-    color: COLORS.primary,
-    marginBottom: 7,
+    color: COLORS.green,
+    marginBottom: 6,
   },
 
   heading: {
-    fontSize: 25,
+    fontSize: 27,
     fontWeight: "800",
-    color: COLORS.text,
+    color: COLORS.dark,
   },
 
-  subtitle: {
+  headerSubtitle: {
     fontSize: 11,
     color: COLORS.muted,
     marginTop: 5,
   },
 
-  profileButton: {
-    width: 46,
-    height: 46,
+  notificationButton: {
+    width: 45,
+    height: 45,
     borderRadius: 15,
     backgroundColor: COLORS.white,
     borderWidth: 1,
@@ -429,144 +615,141 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  overviewCard: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 28,
+  notificationDot: {
+    position: "absolute",
+    top: 9,
+    right: 10,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#E46E56",
   },
 
-  overviewTop: {
+  banner: {
+    height: 205,
+    borderRadius: 20,
+    overflow: "hidden",
+    marginBottom: 27,
+    backgroundColor: COLORS.primary,
+  },
+
+  bannerImage: {
+    width: "100%",
+    height: "100%",
+    position: "absolute",
+  },
+
+  bannerOverlay: {
+    backgroundColor: "rgba(15, 48, 28, 0.60)",
+  },
+
+  bannerContent: {
+    padding: 19,
+  },
+
+  bannerTag: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 6,
   },
 
-  overviewLabel: {
+  bannerTagText: {
+    color: "#FFFFFF",
     fontSize: 9,
     fontWeight: "800",
     letterSpacing: 1.2,
-    color: "#D5E8D9",
   },
 
-  areaRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 7,
+  bannerTitle: {
+    fontSize: 26,
+    lineHeight: 31,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginTop: 11,
+  },
+
+  bannerSubtitle: {
+    color: "#F1F5EE",
+    fontSize: 10,
     marginTop: 5,
   },
 
-  areaValue: {
-    fontSize: 37,
-    fontWeight: "800",
-    color: "#FFFFFF",
-  },
-
-  areaUnit: {
-    fontSize: 13,
-    color: "#E1EEE3",
-    fontWeight: "600",
-  },
-
-  overviewDescription: {
-    fontSize: 10,
-    color: "#D5E8D9",
-    marginTop: 3,
-  },
-
-  overviewIcon: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  overviewDivider: {
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.22)",
-    marginVertical: 17,
-  },
-
-  overviewBottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  overviewSmallLabel: {
-    fontSize: 9,
-    color: "#D5E8D9",
-  },
-
-  overviewSmallValue: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#FFFFFF",
-    marginTop: 4,
-  },
-
-  manageButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    backgroundColor: "rgba(255,255,255,0.17)",
-    borderRadius: 10,
+  bannerButton: {
+    backgroundColor: "#FFFFFF",
+    alignSelf: "flex-start",
+    borderRadius: 9,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 9,
+    marginTop: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
 
-  manageText: {
+  bannerButtonText: {
+    color: COLORS.primary,
     fontSize: 10,
-    color: "#FFFFFF",
-    fontWeight: "700",
+    fontWeight: "800",
   },
 
   sectionHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 14,
+    marginTop: 5,
   },
 
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "800",
-    color: COLORS.text,
+    color: COLORS.dark,
   },
 
   sectionSubtitle: {
     fontSize: 10,
     color: COLORS.muted,
-    marginTop: 5,
+    marginTop: 4,
+  },
+
+  sampleBadge: {
+    backgroundColor: "#FFF2E2",
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 7,
+  },
+
+  sampleText: {
+    fontSize: 8,
+    color: "#B7782C",
+    fontWeight: "800",
+    letterSpacing: 0.5,
   },
 
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 12,
-    marginBottom: 29,
+    gap: 11,
+    marginBottom: 26,
   },
 
   statCard: {
-    width: "48.2%",
+    width: "48%",
+    flexGrow: 1,
     backgroundColor: COLORS.white,
-    borderRadius: 16,
+    borderRadius: 15,
+    padding: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 14,
-    minHeight: 123,
   },
 
   statIcon: {
-    width: 38,
-    height: 38,
+    width: 39,
+    height: 39,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+    marginBottom: 12,
   },
 
   statLabel: {
@@ -578,14 +761,14 @@ const styles = StyleSheet.create({
   statValueRow: {
     flexDirection: "row",
     alignItems: "baseline",
-    gap: 6,
-    marginTop: 4,
+    gap: 5,
+    marginTop: 5,
   },
 
   statValue: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: COLORS.text,
+    fontSize: 22,
+    fontWeight: "900",
+    color: COLORS.dark,
   },
 
   statUnit: {
@@ -594,179 +777,308 @@ const styles = StyleSheet.create({
   },
 
   viewAll: {
+    color: COLORS.green,
     fontSize: 11,
     fontWeight: "800",
-    color: COLORS.primary,
-  },
-
-  cropList: {
-    gap: 12,
-    marginBottom: 29,
   },
 
   cropCard: {
     flexDirection: "row",
+    alignItems: "center",
     backgroundColor: COLORS.white,
+    borderRadius: 15,
+    padding: 11,
+    marginBottom: 11,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 16,
-    padding: 11,
-    gap: 13,
   },
 
   cropImage: {
-    width: 105,
-    height: 116,
-    borderRadius: 12,
+    width: 87,
+    height: 91,
+    borderRadius: 11,
     backgroundColor: COLORS.lightGreen,
   },
 
   cropDetails: {
     flex: 1,
-    justifyContent: "center",
+    marginLeft: 13,
   },
 
   cropTitleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 5,
   },
 
   cropName: {
     fontSize: 14,
     fontWeight: "800",
-    color: COLORS.text,
+    color: COLORS.dark,
   },
 
-  statusBadge: {
-    paddingHorizontal: 7,
+  growingBadge: {
+    backgroundColor: COLORS.lightGreen,
+    paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 6,
   },
 
-  statusText: {
+  growingText: {
+    color: COLORS.green,
     fontSize: 8,
-    fontWeight: "700",
-    color: COLORS.primary,
+    fontWeight: "800",
   },
 
   cropVariety: {
-    fontSize: 10,
     color: COLORS.muted,
-    marginTop: 4,
-  },
-
-  cropMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 8,
-  },
-
-  cropArea: {
     fontSize: 9,
-    color: COLORS.muted,
+    marginTop: 5,
   },
 
   progressHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 10,
-    marginBottom: 5,
+    marginTop: 13,
+    marginBottom: 6,
   },
 
   progressLabel: {
-    fontSize: 9,
     color: COLORS.muted,
+    fontSize: 9,
   },
 
   progressValue: {
-    fontSize: 9,
+    color: COLORS.dark,
+    fontSize: 10,
     fontWeight: "800",
-    color: COLORS.primary,
   },
 
   progressTrack: {
-    height: 5,
+    height: 6,
+    backgroundColor: "#EDF1EB",
     borderRadius: 5,
-    backgroundColor: "#E9EEE8",
     overflow: "hidden",
   },
 
   progressFill: {
     height: "100%",
     borderRadius: 5,
-    backgroundColor: COLORS.primary,
   },
 
-  toolsGrid: {
+  actionsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 12,
-    marginBottom: 22,
+    gap: 11,
+    marginBottom: 27,
   },
 
-  toolCard: {
-    width: "48.2%",
+  actionCard: {
+    width: "48%",
+    flexGrow: 1,
+    minHeight: 139,
+    padding: 13,
+    borderRadius: 15,
     backgroundColor: COLORS.white,
-    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 14,
-    minHeight: 126,
   },
 
-  toolIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: COLORS.lightGreen,
+  actionIcon: {
+    width: 39,
+    height: 39,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 11,
+    marginBottom: 12,
   },
 
-  toolTitle: {
+  actionTitle: {
     fontSize: 12,
     fontWeight: "800",
-    color: COLORS.text,
+    color: COLORS.dark,
   },
 
-  toolSubtitle: {
+  actionSubtitle: {
     fontSize: 9,
     color: COLORS.muted,
     marginTop: 5,
   },
 
-  noteCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 9,
-    padding: 13,
-    borderRadius: 13,
-    backgroundColor: COLORS.lightGreen,
+  actionArrow: {
+    position: "absolute",
+    right: 12,
+    top: 15,
   },
 
-  noteText: {
+  pressed: {
+    opacity: 0.75,
+  },
+
+  marketCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingTop: 5,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 27,
+  },
+
+  marketRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 13,
+  },
+
+  marketDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+
+  marketIcon: {
+    width: 37,
+    height: 37,
+    borderRadius: 11,
+    backgroundColor: COLORS.lightGreen,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  marketNameContainer: {
     flex: 1,
-    fontSize: 10,
-    lineHeight: 16,
-    color: COLORS.primary,
+    marginLeft: 11,
+  },
+
+  marketName: {
+    fontSize: 12,
+    color: COLORS.dark,
+    fontWeight: "800",
+  },
+
+  marketUnit: {
+    fontSize: 8,
+    color: COLORS.muted,
+    marginTop: 4,
+  },
+
+  marketPriceContainer: {
+    alignItems: "flex-end",
+  },
+
+  marketPrice: {
+    fontSize: 13,
+    color: COLORS.dark,
+    fontWeight: "800",
+  },
+
+  marketChange: {
+    fontSize: 9,
+    fontWeight: "700",
+    marginTop: 3,
+  },
+
+  marketDisclaimer: {
+    fontSize: 8,
+    color: COLORS.muted,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+
+  activityCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 23,
+  },
+
+  activityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 13,
+  },
+
+  activityDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+
+  activityIcon: {
+    width: 39,
+    height: 39,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  activityContent: {
+    flex: 1,
+    marginLeft: 11,
+  },
+
+  activityTitle: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: COLORS.dark,
+  },
+
+  activitySubtitle: {
+    fontSize: 9,
+    color: COLORS.muted,
+    marginTop: 4,
+  },
+
+  activityTime: {
+    fontSize: 9,
+    color: COLORS.green,
+    fontWeight: "700",
+  },
+
+  expertBanner: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 16,
+    padding: 15,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+
+  expertIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  expertContent: {
+    flex: 1,
+    marginLeft: 11,
+  },
+
+  expertTitle: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "800",
+  },
+
+  expertSubtitle: {
+    color: "#DCE9DE",
+    fontSize: 9,
+    marginTop: 4,
   },
 
   footer: {
-    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingTop: 22,
+    paddingVertical: 10,
   },
 
   footerText: {
-    fontSize: 10,
-    fontWeight: "600",
     color: COLORS.muted,
+    fontSize: 9,
   },
 });
