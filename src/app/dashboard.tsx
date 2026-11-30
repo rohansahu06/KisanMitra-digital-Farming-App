@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useFonts } from "expo-font";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -101,15 +102,26 @@ const activities: {
 export default function DashboardScreen() {
   const router = useRouter();
 
+  // Load Ionicons font before rendering the dashboard.
+  const [fontsLoaded, fontError] = useFonts({
+    ...Ionicons.font,
+  });
+
+  if (!fontsLoaded) {
+    if (fontError) {
+      console.error("Ionicons font loading failed:", fontError);
+    }
+
+    return <View style={styles.screen} />;
+  }
+
   const navigate = (route: AppRoute) => {
     router.push(route);
   };
 
   return (
     <View style={styles.screen}>
-      <StatusBar
-        barStyle="dark-content"
-      />
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -169,9 +181,7 @@ export default function DashboardScreen() {
               style={styles.bannerButton}
               onPress={() => navigate("/explore")}
             >
-              <Text style={styles.bannerButtonText}>
-                Explore Services
-              </Text>
+              <Text style={styles.bannerButtonText}>Explore Services</Text>
               <Ionicons
                 name="arrow-forward"
                 size={16}
@@ -249,10 +259,7 @@ export default function DashboardScreen() {
 
         {crops.map((crop) => (
           <View key={crop.name} style={styles.cropCard}>
-            <Image
-              source={{ uri: crop.image }}
-              style={styles.cropImage}
-            />
+            <Image source={{ uri: crop.image }} style={styles.cropImage} />
 
             <View style={styles.cropDetails}>
               <View style={styles.cropTitleRow}>
@@ -268,9 +275,7 @@ export default function DashboardScreen() {
               </Text>
 
               <View style={styles.progressHeader}>
-                <Text style={styles.progressLabel}>
-                  Growth progress
-                </Text>
+                <Text style={styles.progressLabel}>Growth progress</Text>
                 <Text style={styles.progressValue}>
                   {crop.progress}%
                 </Text>
@@ -359,8 +364,7 @@ export default function DashboardScreen() {
               key={item.name}
               style={[
                 styles.marketRow,
-                index !== marketPrices.length - 1 &&
-                  styles.marketDivider,
+                index !== marketPrices.length - 1 && styles.marketDivider,
               ]}
             >
               <View style={styles.marketIcon}>
@@ -384,9 +388,7 @@ export default function DashboardScreen() {
                   style={[
                     styles.marketChange,
                     {
-                      color: item.positive
-                        ? COLORS.green
-                        : "#C65C52",
+                      color: item.positive ? COLORS.green : "#C65C52",
                     },
                   ]}
                 >
@@ -417,8 +419,7 @@ export default function DashboardScreen() {
               key={activity.title}
               style={[
                 styles.activityRow,
-                index !== activities.length - 1 &&
-                  styles.activityDivider,
+                index !== activities.length - 1 && styles.activityDivider,
               ]}
             >
               <View
@@ -443,9 +444,7 @@ export default function DashboardScreen() {
                 </Text>
               </View>
 
-              <Text style={styles.activityTime}>
-                {activity.time}
-              </Text>
+              <Text style={styles.activityTime}>{activity.time}</Text>
             </View>
           ))}
         </View>
@@ -639,10 +638,14 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
 
-  bannerOverlay: {
-    backgroundColor: "rgba(15, 48, 28, 0.60)",
-  },
-
+ bannerOverlay: {
+  position: "absolute",
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+  backgroundColor: "rgba(15, 48, 28, 0.60)",
+},
   bannerContent: {
     padding: 19,
   },

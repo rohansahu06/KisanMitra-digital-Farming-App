@@ -40,6 +40,15 @@ type Message = {
   sender: "user" | "assistant";
 };
 
+type ApiResponse = {
+  success: boolean;
+  message?: string;
+  data?: {
+    answer?: string;
+    language?: string;
+  };
+};
+
 const languages = [
   { label: "हिंदी", value: "hi-IN" },
   { label: "छत्तीसगढ़ी", value: "hi-IN" },
@@ -127,6 +136,7 @@ export default function VoiceAssistantScreen() {
         await ExpoSpeechRecognitionModule.requestPermissionsAsync();
 
       if (!permission.granted) {
+        console.warn("Microphone permission denied.");
         return;
       }
 
@@ -145,19 +155,78 @@ export default function VoiceAssistantScreen() {
     }
   };
 
-  const speakText = (text: string) => {
-    Speech.stop();
+const cleanTextForSpeech = (text: string): string => {
+  return text
+    // Code blocks और inline code हटाना
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
 
-    Speech.speak(text, {
+    // Markdown headings हटाना
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+
+    // Bold, italic और strikethrough formatting हटाना
+    .replace(/(\*\*|__)(.*?)\1/g, "$2")
+    .replace(/(\*|_)(.*?)\1/g, "$2")
+    .replace(/~~(.*?)~~/g, "$1")
+
+    // List numbering और bullet हटाना
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, "")
+
+    // Blockquote हटाना
+    .replace(/^\s*>\s?/gm, "")
+
+    // बचे हुए Markdown चिन्ह हटाना
+    .replace(/[*_~#]/g, "")
+
+    // अनावश्यक खाली जगह हटाना
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+};
+
+const speakText = async (text: string) => {
+  try {
+    const speechText = cleanTextForSpeech(text);
+
+    if (!speechText) return;
+
+    await Speech.stop();
+
+    const voices = await Speech.getAvailableVoicesAsync();
+
+    const targetLanguage =
+      selectedLanguage === "en-IN" ? "en" : "hi";
+
+    const matchingVoices = voices.filter((voice) =>
+      voice.language.toLowerCase().startsWith(targetLanguage)
+    );
+
+    const bestVoice =
+      matchingVoices.find(
+        (voice) =>
+          String(voice.quality).toLowerCase() === "enhanced"
+      ) ?? matchingVoices[0];
+
+    Speech.speak(speechText, {
+      language: selectedLanguage,
+      voice: bestVoice?.identifier,
+      pitch: 1,
+      rate: 0.9,
+    });
+  } catch (error) {
+    console.warn("Speech playback error:", error);
+
+    Speech.speak(cleanTextForSpeech(text), {
       language: selectedLanguage,
       pitch: 1,
-      rate: 0.88,
+      rate: 0.9,
     });
-  };
-
+  }
+};
   const stopSpeaking = () => {
     Speech.stop();
   };
+
 
   const sendMessage = async () => {
     const question = input.trim();
@@ -168,29 +237,126 @@ export default function VoiceAssistantScreen() {
 
     Keyboard.dismiss();
 
+    // Backend currently supports Hindi and Chhattisgarhi only.
+    if (languageLabel === "English") {
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: `${Date.now()}-language`,
+          text: "फिलहाल AI सेवा हिंदी और छत्तीसगढ़ी में उपलब्ध है। कृपया इनमें से कोई भाषा चुनें।",
+          sender: "assistant",
+        },
+      ]);
+
+      setInput("");
+      setTranscript("");
+      return;
+    }
+
     const userMessage: Message = {
-      id: `${Date.now()}`,
+      id: `${Date.now()}-user`,
       text: question,
       sender: "user",
     };
 
+    // Keep only the last 10 conversation messages for context.
+    const history = messages.slice(-10).map((message) => ({
+      role: message.sender,
+      text: message.text,
+    }));
+
     setMessages((previous) => [...previous, userMessage]);
     setInput("");
     setTranscript("");
-
-    // Backend AI API will be connected in the next integration step.
     setIsSending(true);
 
-    setMessages((previous) => [
-      ...previous,
-      {
-        id: `${Date.now()}-status`,
-        text: "आपका सवाल प्राप्त हो गया है। AI सलाह सेवा का Backend अभी कनेक्ट होना बाकी है।",
-        sender: "assistant",
-      },
-    ]);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, 45000);
 
-    setIsSending(false);
+    try {
+      const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(
+        /\/+$/,
+        ""
+      );
+
+      if (!API_URL) {
+        throw new Error(
+          "API URL configured nahi hai. Project ki .env file check karein."
+        );
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/voice/chat`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: question,
+            language:
+              languageLabel === "छत्तीसगढ़ी"
+                ? "Chhattisgarhi"
+                : "Hindi",
+            history,
+          }),
+          signal: controller.signal,
+        }
+      );
+
+      const result: ApiResponse = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "AI se response nahi mil paya."
+        );
+      }
+
+      const answer = result.data?.answer;
+
+      if (!answer || typeof answer !== "string") {
+        throw new Error(
+          "AI response ka format invalid hai."
+        );
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: `${Date.now()}-assistant`,
+          text: answer,
+          sender: "assistant",
+        },
+      ]);
+    } catch (error) {
+      let errorMessage =
+        "Kuch galat ho gaya. Kripya dobara try karein.";
+
+      if (error instanceof Error) {
+        if (error.name === "AbortError") {
+          errorMessage =
+            "AI response mein samay lag raha hai. Kripya dobara try karein.";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: `${Date.now()}-error`,
+          text: errorMessage,
+          sender: "assistant",
+        },
+      ]);
+
+      console.warn("[VOICE API ERROR]", error);
+    } finally {
+      clearTimeout(timeoutId);
+      setIsSending(false);
+    }
   };
 
   const handleSuggestion = (question: string) => {
@@ -202,6 +368,7 @@ export default function VoiceAssistantScreen() {
     setTranscript("");
     setInput("");
     Speech.stop();
+
     if (isListening) {
       ExpoSpeechRecognitionModule.stop();
     }
@@ -209,15 +376,18 @@ export default function VoiceAssistantScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar
-        barStyle="dark-content"
-     
-      />
+      <StatusBar barStyle="dark-content" />
 
       <View style={styles.header}>
         <Pressable
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/dashboard");
+            }
+          }}
         >
           <Ionicons
             name="arrow-back"
@@ -227,7 +397,9 @@ export default function VoiceAssistantScreen() {
         </Pressable>
 
         <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>Kisan Voice Assistant</Text>
+          <Text style={styles.headerTitle}>
+            Kisan Voice Assistant
+          </Text>
           <Text style={styles.headerSubtitle}>
             आपका अपना खेती सलाहकार
           </Text>
@@ -252,7 +424,9 @@ export default function VoiceAssistantScreen() {
           <View style={styles.heroTop}>
             <View style={styles.aiBadge}>
               <View style={styles.onlineDot} />
-              <Text style={styles.aiBadgeText}>FARMING ASSISTANT</Text>
+              <Text style={styles.aiBadgeText}>
+                FARMING ASSISTANT
+              </Text>
             </View>
 
             <Ionicons
@@ -263,7 +437,7 @@ export default function VoiceAssistantScreen() {
           </View>
 
           <Text style={styles.heroTitle}>
-            खेती की बात,{ "\n" }
+            खेती की बात,{"\n"}
             अब अपनी भाषा में।
           </Text>
 
@@ -287,11 +461,14 @@ export default function VoiceAssistantScreen() {
         <View style={styles.languageSection}>
           <View style={styles.sectionHeading}>
             <View>
-              <Text style={styles.sectionTitle}>अपनी भाषा चुनें</Text>
+              <Text style={styles.sectionTitle}>
+                अपनी भाषा चुनें
+              </Text>
               <Text style={styles.sectionSubtitle}>
                 Choose your preferred language
               </Text>
             </View>
+
             <Ionicons
               name="language-outline"
               size={22}
@@ -414,6 +591,7 @@ export default function VoiceAssistantScreen() {
                   color={COLORS.primary}
                 />
               </View>
+
               <Text style={styles.transcriptText}>
                 {input || transcript}
               </Text>
@@ -431,6 +609,7 @@ export default function VoiceAssistantScreen() {
                 कुछ उपयोगी सवाल
               </Text>
             </View>
+
             <Ionicons
               name="bulb-outline"
               size={21}
@@ -452,15 +631,17 @@ export default function VoiceAssistantScreen() {
                     color={COLORS.primary}
                   />
                 </View>
+
                 <Text style={styles.suggestionTitle}>
                   {item.title}
                 </Text>
+
                 <Ionicons
-                   name="arrow-up-outline"
-                     size={16}
-                      color={COLORS.muted}
-                       style={styles.suggestionArrow}
-                 />
+                  name="arrow-up-outline"
+                  size={16}
+                  color={COLORS.muted}
+                  style={styles.suggestionArrow}
+                />
               </Pressable>
             ))}
           </View>
@@ -479,7 +660,9 @@ export default function VoiceAssistantScreen() {
 
             {messages.length > 0 && (
               <Pressable onPress={clearConversation}>
-                <Text style={styles.clearText}>Clear chat</Text>
+                <Text style={styles.clearText}>
+                  Clear chat
+                </Text>
               </Pressable>
             )}
           </View>
@@ -493,9 +676,11 @@ export default function VoiceAssistantScreen() {
                   color={COLORS.primary}
                 />
               </View>
+
               <Text style={styles.emptyChatTitle}>
                 बातचीत यहाँ दिखाई देगी
               </Text>
+
               <Text style={styles.emptyChatDescription}>
                 अपना पहला सवाल पूछकर शुरुआत करें।
               </Text>
@@ -548,6 +733,7 @@ export default function VoiceAssistantScreen() {
                         size={17}
                         color={COLORS.primary}
                       />
+
                       <Text style={styles.speakText}>
                         सुनें
                       </Text>
@@ -557,6 +743,28 @@ export default function VoiceAssistantScreen() {
               </View>
             ))
           )}
+
+          {isSending && (
+            <View style={styles.messageRow}>
+              <View style={styles.messageAvatar}>
+                <Ionicons
+                  name="leaf"
+                  size={17}
+                  color={COLORS.primary}
+                />
+              </View>
+
+              <View style={styles.loadingBubble}>
+                <ActivityIndicator
+                  size="small"
+                  color={COLORS.primary}
+                />
+                <Text style={styles.loadingText}>
+                  AI जवाब तैयार कर रहा है...
+                </Text>
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={styles.bottomInfo}>
@@ -565,6 +773,7 @@ export default function VoiceAssistantScreen() {
             size={17}
             color={COLORS.muted}
           />
+
           <Text style={styles.bottomInfoText}>
             आवाज़ पहचानने और जवाब सुनने की सुविधा आपके डिवाइस
             की भाषा एवं आवाज़ सेवाओं पर निर्भर करती है।
@@ -581,8 +790,9 @@ export default function VoiceAssistantScreen() {
             placeholderTextColor="#9AA69D"
             style={styles.textInput}
             multiline
-            maxLength={500}
+            maxLength={2000}
             returnKeyType="send"
+            blurOnSubmit={false}
             onSubmitEditing={sendMessage}
           />
 
@@ -1014,6 +1224,21 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "800",
     color: COLORS.primary,
+  },
+  loadingBubble: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 15,
+    borderTopLeftRadius: 4,
+    padding: 13,
+  },
+  loadingText: {
+    fontSize: 11,
+    color: COLORS.muted,
   },
   bottomInfo: {
     flexDirection: "row",

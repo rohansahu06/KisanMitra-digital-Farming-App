@@ -119,7 +119,13 @@ export default function DiagnosisScreen() {
         <View style={styles.header}>
           <Pressable
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => {
+              if (router.canGoBack()) {
+              router.back();
+             } else {
+              router.replace("/dashboard");
+                   }
+            }}
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >

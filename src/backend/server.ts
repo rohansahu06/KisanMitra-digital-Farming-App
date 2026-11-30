@@ -8,6 +8,7 @@ import { env } from "./config/env";
 import plantRoutes from "./routes/plant.routes";
 import voiceRoutes from "./routes/voice.routes";
 import { errorMiddleware } from "./middleware/error.middleware";
+import adviceRoutes from "./routes/advice.routes";
 
 const app = express();
 
@@ -63,6 +64,7 @@ app.use("/api", apiLimiter);
 
 app.use("/api/plant", plantRoutes);
 app.use("/api/voice", voiceRoutes);
+app.use("/api/advice", adviceRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({

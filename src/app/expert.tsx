@@ -9,10 +9,13 @@ import {
   TextInput,
   Alert,
   StatusBar,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+
+const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 
 const COLORS = {
   background: "#F8FAF7",
@@ -68,7 +71,10 @@ export default function ExpertScreen() {
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
 
-  const submitRequest = () => {
+  const [loading, setLoading] = useState(false);
+  const [aiAnswer, setAiAnswer] = useState("");
+
+  const submitRequest = async () => {
     if (!name.trim() || !phone.trim() || !topic || !message.trim()) {
       Alert.alert(
         "Incomplete Details",
@@ -85,10 +91,61 @@ export default function ExpertScreen() {
       return;
     }
 
-    Alert.alert(
-      "Request Prepared",
-      "Your consultation details are ready. Connect a backend service to submit this request to an agricultural expert."
-    );
+    if (!API_BASE_URL) {
+      Alert.alert(
+        "Configuration Error",
+        "API URL is missing. Please configure EXPO_PUBLIC_API_URL in your .env file."
+      );
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setAiAnswer("");
+
+      const response = await fetch(`${API_BASE_URL}/api/advice/ask`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          topic,
+          message: message.trim(),
+          language: "Hindi",
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.message || `Request failed (${response.status}). Please try again.`
+        );
+      }
+
+      const answer = result?.data?.answer;
+
+      if (typeof answer !== "string" || !answer.trim()) {
+        throw new Error("AI response was empty. Please try again.");
+      }
+
+      setAiAnswer(answer.trim());
+
+      Alert.alert(
+        "Success",
+        "AI farming advice generated successfully."
+      );
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Unable to connect to the server. Please try again.";
+
+      Alert.alert("Request Failed", errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -122,7 +179,11 @@ export default function ExpertScreen() {
         <View style={styles.heroCard}>
           <View style={styles.heroContent}>
             <View style={styles.heroTag}>
-              <Ionicons name="shield-checkmark-outline" size={13} color={COLORS.primary} />
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={13}
+                color={COLORS.primary}
+              />
               <Text style={styles.heroTagText}>FARMER SUPPORT</Text>
             </View>
 
@@ -136,7 +197,11 @@ export default function ExpertScreen() {
           </View>
 
           <View style={styles.heroIcon}>
-            <Ionicons name="chatbubbles-outline" size={35} color={COLORS.primary} />
+            <Ionicons
+              name="chatbubbles-outline"
+              size={35}
+              color={COLORS.primary}
+            />
           </View>
         </View>
 
@@ -150,7 +215,9 @@ export default function ExpertScreen() {
 
         {services.map((service) => (
           <View key={service.title} style={styles.serviceCard}>
-            <View style={[styles.serviceIcon, { backgroundColor: service.bg }]}>
+            <View
+              style={[styles.serviceIcon, { backgroundColor: service.bg }]}
+            >
               <Ionicons
                 name={service.icon as any}
                 size={24}
@@ -165,7 +232,11 @@ export default function ExpertScreen() {
               </Text>
             </View>
 
-            <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={COLORS.muted}
+            />
           </View>
         ))}
 
@@ -179,7 +250,11 @@ export default function ExpertScreen() {
           </View>
 
           <View style={styles.formIcon}>
-            <Ionicons name="document-text-outline" size={21} color={COLORS.primary} />
+            <Ionicons
+              name="document-text-outline"
+              size={21}
+              color={COLORS.primary}
+            />
           </View>
         </View>
 
@@ -264,21 +339,62 @@ export default function ExpertScreen() {
           <Pressable
             style={({ pressed }) => [
               styles.submitButton,
-              pressed && styles.pressed,
+              pressed && !loading && styles.pressed,
+              loading && styles.disabledButton,
             ]}
             onPress={submitRequest}
+            disabled={loading}
+            accessibilityRole="button"
           >
-            <Ionicons name="send-outline" size={17} color="#FFFFFF" />
-            <Text style={styles.submitButtonText}>
-              Submit Consultation Request
-            </Text>
+            {loading ? (
+              <>
+                <ActivityIndicator size="small" color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>
+                  Generating AI Advice...
+                </Text>
+              </>
+            ) : (
+              <>
+                <Ionicons name="send-outline" size={17} color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>
+                  Get AI Farming Advice
+                </Text>
+              </>
+            )}
           </Pressable>
+
+          {/* AI Advice Result */}
+          {aiAnswer ? (
+            <View style={styles.answerCard}>
+              <View style={styles.answerHeader}>
+                <View style={styles.answerIcon}>
+                  <Ionicons
+                    name="sparkles"
+                    size={20}
+                    color={COLORS.primary}
+                  />
+                </View>
+                <View style={styles.answerHeading}>
+                  <Text style={styles.answerTitle}>AI Farming Advice</Text>
+                  <Text style={styles.answerSubtitle}>
+                    Generated for your selected concern
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.answerText}>{aiAnswer}</Text>
+            </View>
+          ) : null}
         </View>
 
         {/* Help Banner */}
         <View style={styles.helpCard}>
           <View style={styles.helpIcon}>
-            <Ionicons name="information-circle-outline" size={23} color="#2874C8" />
+            <Ionicons
+              name="information-circle-outline"
+              size={23}
+              color="#2874C8"
+            />
           </View>
 
           <View style={styles.helpContent}>
@@ -303,57 +419,268 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 35 },
 
   header: { flexDirection: "row", alignItems: "center", marginBottom: 23 },
-  backButton: { width: 43, height: 43, borderRadius: 14, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, alignItems: "center", justifyContent: "center" },
+  backButton: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   headerText: { flex: 1, marginLeft: 13 },
   headerTitle: { fontSize: 19, fontWeight: "900", color: COLORS.text },
   headerSubtitle: { fontSize: 11, color: COLORS.muted, marginTop: 4 },
-  headerIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: COLORS.greenBg, justifyContent: "center", alignItems: "center" },
+  headerIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    backgroundColor: COLORS.greenBg,
+    justifyContent: "center",
+    alignItems: "center",
+  },
 
-  heroCard: { backgroundColor: "#E6F4E9", borderRadius: 20, padding: 19, flexDirection: "row", alignItems: "center", marginBottom: 26 },
+  heroCard: {
+    backgroundColor: "#E6F4E9",
+    borderRadius: 20,
+    padding: 19,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 26,
+  },
   heroContent: { flex: 1 },
-  heroTag: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "#FFFFFF", paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20, marginBottom: 12 },
-  heroTagText: { fontSize: 9, fontWeight: "900", letterSpacing: 1, color: COLORS.primary },
-  heroTitle: { fontSize: 21, lineHeight: 27, fontWeight: "900", color: "#1C492D" },
-  heroDescription: { fontSize: 11, lineHeight: 17, color: "#597461", marginTop: 8 },
-  heroIcon: { width: 58, height: 58, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", marginLeft: 8 },
+  heroTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 20,
+    marginBottom: 12,
+  },
+  heroTagText: {
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 1,
+    color: COLORS.primary,
+  },
+  heroTitle: {
+    fontSize: 21,
+    lineHeight: 27,
+    fontWeight: "900",
+    color: "#1C492D",
+  },
+  heroDescription: {
+    fontSize: 11,
+    lineHeight: 17,
+    color: "#597461",
+    marginTop: 8,
+  },
+  heroIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 8,
+  },
 
   sectionHeader: { marginBottom: 14 },
   sectionTitle: { fontSize: 17, fontWeight: "900", color: COLORS.text },
   sectionSubtitle: { fontSize: 10, color: COLORS.muted, marginTop: 5 },
 
-  serviceCard: { backgroundColor: COLORS.white, borderRadius: 16, borderWidth: 1, borderColor: COLORS.border, padding: 13, flexDirection: "row", alignItems: "center", marginBottom: 10 },
-  serviceIcon: { width: 47, height: 47, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  serviceCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  serviceIcon: {
+    width: 47,
+    height: 47,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   serviceContent: { flex: 1, marginLeft: 12 },
   serviceTitle: { fontSize: 12, fontWeight: "900", color: COLORS.text },
-  serviceDescription: { fontSize: 10, lineHeight: 15, color: COLORS.muted, marginTop: 5 },
+  serviceDescription: {
+    fontSize: 10,
+    lineHeight: 15,
+    color: COLORS.muted,
+    marginTop: 5,
+  },
 
-  formHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20, marginBottom: 14 },
-  formIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: COLORS.greenBg, alignItems: "center", justifyContent: "center" },
-  formCard: { backgroundColor: COLORS.white, borderRadius: 19, borderWidth: 1, borderColor: COLORS.border, padding: 16 },
+  formHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 20,
+    marginBottom: 14,
+  },
+  formIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: COLORS.greenBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  formCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 16,
+  },
 
-  inputLabel: { fontSize: 11, fontWeight: "800", color: COLORS.text, marginTop: 14, marginBottom: 8 },
-  inputContainer: { height: 49, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: "#FCFDFC", flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 9 },
+  inputLabel: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: COLORS.text,
+    marginTop: 14,
+    marginBottom: 8,
+  },
+  inputContainer: {
+    height: 49,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: "#FCFDFC",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    gap: 9,
+  },
   input: { flex: 1, fontSize: 12, color: COLORS.text },
-  countryCode: { fontSize: 12, fontWeight: "800", color: COLORS.text, paddingRight: 8, borderRightWidth: 1, borderRightColor: COLORS.border },
+  countryCode: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: COLORS.text,
+    paddingRight: 8,
+    borderRightWidth: 1,
+    borderRightColor: COLORS.border,
+  },
 
   topicGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  topicButton: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, backgroundColor: "#FCFDFC" },
+  topicButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: "#FCFDFC",
+  },
   activeTopic: { backgroundColor: COLORS.greenBg, borderColor: COLORS.primary },
   topicText: { fontSize: 10, fontWeight: "700", color: COLORS.muted },
   activeTopicText: { color: COLORS.primary },
 
-  messageInput: { minHeight: 110, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: "#FCFDFC", padding: 12, fontSize: 12, color: COLORS.text },
-  characterCount: { textAlign: "right", fontSize: 9, color: COLORS.muted, marginTop: 6 },
+  messageInput: {
+    minHeight: 110,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: "#FCFDFC",
+    padding: 12,
+    fontSize: 12,
+    color: COLORS.text,
+  },
+  characterCount: {
+    textAlign: "right",
+    fontSize: 9,
+    color: COLORS.muted,
+    marginTop: 6,
+  },
 
-  submitButton: { height: 51, backgroundColor: COLORS.primary, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, marginTop: 19 },
+  submitButton: {
+    height: 51,
+    backgroundColor: COLORS.primary,
+    borderRadius: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    marginTop: 19,
+  },
   submitButtonText: { fontSize: 11, fontWeight: "900", color: "#FFFFFF" },
+  disabledButton: { opacity: 0.7 },
 
-  helpCard: { flexDirection: "row", alignItems: "center", backgroundColor: COLORS.blueBg, padding: 15, borderRadius: 16, marginTop: 20 },
-  helpIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFFFFF", justifyContent: "center", alignItems: "center" },
+  answerCard: {
+    marginTop: 18,
+    padding: 15,
+    backgroundColor: "#F2FAF3",
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: "#D5EBDD",
+  },
+  answerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 13,
+  },
+  answerIcon: {
+    width: 39,
+    height: 39,
+    borderRadius: 12,
+    backgroundColor: COLORS.greenBg,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  answerHeading: { flex: 1, marginLeft: 10 },
+  answerTitle: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: COLORS.text,
+  },
+  answerSubtitle: {
+    fontSize: 10,
+    color: COLORS.muted,
+    marginTop: 3,
+  },
+  answerText: {
+    fontSize: 12,
+    lineHeight: 21,
+    color: COLORS.text,
+  },
+
+  helpCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.blueBg,
+    padding: 15,
+    borderRadius: 16,
+    marginTop: 20,
+  },
+  helpIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+  },
   helpContent: { flex: 1, marginLeft: 12 },
   helpTitle: { fontSize: 11, fontWeight: "900", color: "#285B92" },
-  helpDescription: { fontSize: 10, lineHeight: 16, color: "#567493", marginTop: 5 },
+  helpDescription: {
+    fontSize: 10,
+    lineHeight: 16,
+    color: "#567493",
+    marginTop: 5,
+  },
 
-  footer: { textAlign: "center", color: COLORS.muted, fontSize: 10, marginTop: 23 },
+  footer: {
+    textAlign: "center",
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 23,
+  },
   pressed: { opacity: 0.8 },
 });
